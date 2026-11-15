@@ -489,27 +489,27 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Stok Awal</label>
-                            <input type="number" step="any" name="stok_awal" id="revStokAwal" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" min="0" step="any" name="stok_awal" id="revStokAwal" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Produksi</label>
-                            <input type="number" step="any" name="produksi" id="revProduksi" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" min="0" step="any" name="produksi" id="revProduksi" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Barang Masuk</label>
-                            <input type="number" step="any" name="masuk" id="revMasuk" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" min="0" step="any" name="masuk" id="revMasuk" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Barang Keluar</label>
-                            <input type="number" step="any" name="keluar" id="revKeluar" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" min="0" step="any" name="keluar" id="revKeluar" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Keb. Rumah Tangga</label>
-                            <input type="number" step="any" name="kebutuhan_rumah_tangga" id="revKebRT" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" min="0" step="any" name="kebutuhan_rumah_tangga" id="revKebRT" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Keb. Non Rumah Tangga</label>
-                            <input type="number" step="any" name="kebutuhan_non_rumah_tangga" id="revKebNonRT" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" min="0" step="any" name="kebutuhan_non_rumah_tangga" id="revKebNonRT" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                     </div>
                 </div>
@@ -589,6 +589,16 @@
 
         document.getElementById('modalRevisi').classList.remove('hidden');
     };
+
+    // Kolom angka form revisi: tidak boleh minus (blok tombol '-', 'e', dan bersihkan hasil paste).
+    document.querySelectorAll('.revisi-angka').forEach(function (el) {
+        el.addEventListener('keydown', function (e) {
+            if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+        });
+        el.addEventListener('input', function () {
+            if (el.value !== '' && parseFloat(el.value) < 0) el.value = '0';
+        });
+    });
 })();
 </script>
 

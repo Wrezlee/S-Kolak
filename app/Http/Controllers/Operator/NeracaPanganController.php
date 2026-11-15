@@ -13,6 +13,11 @@ use Illuminate\Support\Carbon;
 
 class NeracaPanganController extends Controller
 {
+    private const PESAN_VALIDASI = [
+        '*.min'     => ':attribute tidak boleh bernilai minus.',
+        '*.numeric' => ':attribute harus berupa angka.',
+    ];
+
     public function index(Request $request)
     {
         $operatorId = $request->user()->id;
@@ -64,13 +69,13 @@ class NeracaPanganController extends Controller
             'tahun'                      => ['required', 'integer', 'min:2000', 'max:2100'],
             'bulan'                      => ['required', 'integer', 'min:1', 'max:12'],
             'komoditas_id'               => ['required', 'exists:komoditas,id'],
-            'stok_awal'                  => ['required', 'numeric'],
+            'stok_awal'                  => ['required', 'numeric', 'min:0'],
             'produksi'                   => ['required', 'numeric', 'min:0'],
             'masuk'                      => ['required', 'numeric', 'min:0'],
             'keluar'                     => ['required', 'numeric', 'min:0'],
             'kebutuhan_rumah_tangga'     => ['required', 'numeric', 'min:0'],
             'kebutuhan_non_rumah_tangga' => ['required', 'numeric', 'min:0'],
-        ], [], [
+        ], self::PESAN_VALIDASI, [
             'komoditas_id' => 'komoditas',
         ]);
 
@@ -134,13 +139,13 @@ class NeracaPanganController extends Controller
         }
 
         $validated = $request->validate([
-            'stok_awal'                  => ['required', 'numeric'],
+            'stok_awal'                  => ['required', 'numeric', 'min:0'],
             'produksi'                   => ['required', 'numeric', 'min:0'],
             'masuk'                      => ['required', 'numeric', 'min:0'],
             'keluar'                     => ['required', 'numeric', 'min:0'],
             'kebutuhan_rumah_tangga'     => ['required', 'numeric', 'min:0'],
             'kebutuhan_non_rumah_tangga' => ['required', 'numeric', 'min:0'],
-        ]);
+        ], self::PESAN_VALIDASI);
 
         $neracaPangan->update([
             'stok_awal'                  => $validated['stok_awal'],
@@ -183,7 +188,7 @@ class NeracaPanganController extends Controller
 
         return response()->json([
             'found'     => true,
-            'stok_awal' => (DataNeracaController::hitungNilaiNeraca($dataSebelumnya)),
+            'stok_awal' => max(0, DataNeracaController::hitungNilaiNeraca($dataSebelumnya)),
             'periode'   => DataNeracaController::formatPeriode($dataSebelumnya->periode),
         ]);
     }

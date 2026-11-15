@@ -380,18 +380,15 @@
 
       
         angkaFields.forEach(function (el) {
-            const izinkanMinus = el.id === 'stok_awal';
-
+            // Semua kolom angka neraca (termasuk stok awal) hanya boleh 0 atau positif.
             el.addEventListener('input', function () {
-                const negatif = izinkanMinus && el.value.trim().charAt(0) === '-';
-
                 let v = el.value.replace(/[^0-9.]/g, '');
                 const firstDot = v.indexOf('.');
                 if (firstDot !== -1) {
                     v = v.slice(0, firstDot + 1) + v.slice(firstDot + 1).replace(/\./g, '');
                 }
 
-                el.value = negatif ? '-' + v : v;
+                el.value = v;
             });
             el.addEventListener('focus', function () {
                 if (el.value === '0') el.value = '';
