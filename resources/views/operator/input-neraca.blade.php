@@ -357,7 +357,18 @@
                     </div>
                 </div>
 
-                <button type="submit"
+                {{-- Pratinjau nilai neraca (otomatis dihitung) --}}
+                <div class="space-y-2">
+                    <div id="boxNilaiNeraca" class="flex items-center justify-between px-4 py-3 rounded-xl border border-blue-100 bg-blue-50/50">
+                        <span class="text-sm font-semibold text-slate-600">Nilai Neraca Pangan</span>
+                        <span id="nilaiNeraca" class="text-lg font-bold" style="color:#1E3A5F;">0</span>
+                    </div>
+                    <p id="pesanNilaiMinus" class="hidden text-xs text-red-500">
+                        Nilai neraca tidak boleh minus. Kurangi Barang Keluar/Kebutuhan, atau tambah Stok Awal, Produksi, atau Barang Masuk.
+                    </p>
+                </div>
+
+                <button type="submit" id="btnKirimNeraca"
                         class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-white shadow-sm hover:shadow-md transition-all" style="background-color:#2563EB;">
                     Kirim untuk Verifikasi
                 </button>
@@ -378,17 +389,56 @@
 
         const angkaFields = document.querySelectorAll('.angka-neraca');
 
+        // ---------- Pratinjau nilai neraca + blokir kirim bila hasilnya minus ----------
+        const boxNilai = document.getElementById('boxNilaiNeraca');
+        const labelNilai = document.getElementById('nilaiNeraca');
+        const pesanMinus = document.getElementById('pesanNilaiMinus');
+        const btnKirim = document.getElementById('btnKirimNeraca');
+
+        function angkaDari(id) {
+            const n = parseFloat(document.getElementById(id).value);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function hitungNilaiNeraca() {
+            const nilai = Math.round((
+                angkaDari('stok_awal') + angkaDari('produksi') + angkaDari('masuk')
+                - angkaDari('keluar') - angkaDari('kebutuhan_rumah_tangga') - angkaDari('kebutuhan_non_rumah_tangga')
+            ) * 100) / 100;
+
+            const minus = nilai < 0;
+            labelNilai.textContent = nilai.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+            labelNilai.style.color = minus ? '#DC2626' : '#1E3A5F';
+            boxNilai.classList.toggle('border-red-300', minus);
+            boxNilai.classList.toggle('bg-red-50', minus);
+            boxNilai.classList.toggle('border-blue-100', !minus);
+            boxNilai.classList.toggle('bg-blue-50/50', !minus);
+            pesanMinus.classList.toggle('hidden', !minus);
+            btnKirim.disabled = minus;
+            btnKirim.style.opacity = minus ? '0.5' : '';
+            btnKirim.style.cursor = minus ? 'not-allowed' : '';
+        }
+
+        angkaFields.forEach(function (el) {
+            el.addEventListener('input', hitungNilaiNeraca);
+            el.addEventListener('blur', hitungNilaiNeraca);
+        });
+        hitungNilaiNeraca();
+
       
         angkaFields.forEach(function (el) {
-            // Semua kolom angka neraca (termasuk stok awal) hanya boleh 0 atau positif.
+            const izinkanMinus = el.id === 'stok_awal';
+
             el.addEventListener('input', function () {
+                const negatif = izinkanMinus && el.value.trim().charAt(0) === '-';
+
                 let v = el.value.replace(/[^0-9.]/g, '');
                 const firstDot = v.indexOf('.');
                 if (firstDot !== -1) {
                     v = v.slice(0, firstDot + 1) + v.slice(firstDot + 1).replace(/\./g, '');
                 }
 
-                el.value = v;
+                el.value = negatif ? '-' + v : v;
             });
             el.addEventListener('focus', function () {
                 if (el.value === '0') el.value = '';
@@ -419,6 +469,7 @@
                     if (data.found) {
                         fieldStokAwal.value = data.stok_awal;
                         hintStokAwal.textContent = 'Otomatis diisi dari akhir periode ' + data.periode;
+                        hitungNilaiNeraca();
                     }
                 })
                 .catch(function () { /* diamkan bila gagal, operator tetap bisa isi manual */ });

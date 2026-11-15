@@ -10,14 +10,10 @@ use App\Models\Notifikasi;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class NeracaPanganController extends Controller
 {
-    private const PESAN_VALIDASI = [
-        '*.min'     => ':attribute tidak boleh bernilai minus.',
-        '*.numeric' => ':attribute harus berupa angka.',
-    ];
-
     public function index(Request $request)
     {
         $operatorId = $request->user()->id;
@@ -69,15 +65,17 @@ class NeracaPanganController extends Controller
             'tahun'                      => ['required', 'integer', 'min:2000', 'max:2100'],
             'bulan'                      => ['required', 'integer', 'min:1', 'max:12'],
             'komoditas_id'               => ['required', 'exists:komoditas,id'],
-            'stok_awal'                  => ['required', 'numeric', 'min:0'],
+            'stok_awal'                  => ['required', 'numeric'],
             'produksi'                   => ['required', 'numeric', 'min:0'],
             'masuk'                      => ['required', 'numeric', 'min:0'],
             'keluar'                     => ['required', 'numeric', 'min:0'],
             'kebutuhan_rumah_tangga'     => ['required', 'numeric', 'min:0'],
             'kebutuhan_non_rumah_tangga' => ['required', 'numeric', 'min:0'],
-        ], self::PESAN_VALIDASI, [
+        ], [], [
             'komoditas_id' => 'komoditas',
         ]);
+
+        $this->pastikanNilaiNeracaTidakMinus($validated);
 
         $periode = Carbon::create($validated['tahun'], $validated['bulan'], 1);
 
@@ -139,13 +137,15 @@ class NeracaPanganController extends Controller
         }
 
         $validated = $request->validate([
-            'stok_awal'                  => ['required', 'numeric', 'min:0'],
+            'stok_awal'                  => ['required', 'numeric'],
             'produksi'                   => ['required', 'numeric', 'min:0'],
             'masuk'                      => ['required', 'numeric', 'min:0'],
             'keluar'                     => ['required', 'numeric', 'min:0'],
             'kebutuhan_rumah_tangga'     => ['required', 'numeric', 'min:0'],
             'kebutuhan_non_rumah_tangga' => ['required', 'numeric', 'min:0'],
-        ], self::PESAN_VALIDASI);
+        ]);
+
+        $this->pastikanNilaiNeracaTidakMinus($validated);
 
         $neracaPangan->update([
             'stok_awal'                  => $validated['stok_awal'],
@@ -166,6 +166,31 @@ class NeracaPanganController extends Controller
             ->with('status', 'Data berhasil diperbaiki dan dikirim ulang untuk verifikasi.');
     }
 
+
+    /**
+     * Tolak data bila hasil neraca (stok awal + produksi + masuk - keluar - kebutuhan RT - kebutuhan non-RT) minus.
+     * Rumusnya sama dengan NeracaPangan::getNilaiNeracaAttribute().
+     */
+    private function pastikanNilaiNeracaTidakMinus(array $data): void
+    {
+        $nilai = round(
+            (float) $data['stok_awal']
+            + (float) $data['produksi']
+            + (float) $data['masuk']
+            - (float) $data['keluar']
+            - (float) $data['kebutuhan_rumah_tangga']
+            - (float) $data['kebutuhan_non_rumah_tangga'],
+            2
+        );
+
+        if ($nilai < 0) {
+            throw ValidationException::withMessages([
+                'nilai_neraca' => 'Nilai neraca pangan tidak boleh minus (hasil perhitungan: '
+                    . number_format($nilai, 2, ',', '.')
+                    . '). Periksa kembali Barang Keluar dan Kebutuhan, atau tambah Stok Awal, Produksi, atau Barang Masuk.',
+            ]);
+        }
+    }
 
     public function stokAwal(Request $request)
     {
@@ -188,7 +213,7 @@ class NeracaPanganController extends Controller
 
         return response()->json([
             'found'     => true,
-            'stok_awal' => max(0, DataNeracaController::hitungNilaiNeraca($dataSebelumnya)),
+            'stok_awal' => (DataNeracaController::hitungNilaiNeraca($dataSebelumnya)),
             'periode'   => DataNeracaController::formatPeriode($dataSebelumnya->periode),
         ]);
     }

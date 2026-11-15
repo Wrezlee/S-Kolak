@@ -278,6 +278,17 @@
                 </div>
             @endif
 
+            @if ($errors->any())
+                <div class="flex items-start gap-2 px-4 py-3 rounded-xl bg-red-50 border border-red-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.007M10.29 3.86L1.82 18a1 1 0 00.86 1.5h18.64a1 1 0 00.86-1.5L13.71 3.86a1 1 0 00-1.72 0z"/></svg>
+                    <div class="text-sm text-red-700">
+                        @foreach ($errors->all() as $error)
+                            <p>{{ $error }}</p>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             <div>
                 <h1 class="text-xl font-bold" style="color:#1E3A5F;">Data Neraca</h1>
                 <p class="text-sm text-slate-500">Seluruh data neraca pangan yang telah Anda ajukan · Kota Kediri</p>
@@ -489,37 +500,45 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Stok Awal</label>
-                            <input type="number" min="0" step="any" name="stok_awal" id="revStokAwal" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" step="any" name="stok_awal" id="revStokAwal" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Produksi</label>
-                            <input type="number" min="0" step="any" name="produksi" id="revProduksi" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" step="any" name="produksi" id="revProduksi" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Barang Masuk</label>
-                            <input type="number" min="0" step="any" name="masuk" id="revMasuk" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" step="any" name="masuk" id="revMasuk" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Barang Keluar</label>
-                            <input type="number" min="0" step="any" name="keluar" id="revKeluar" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" step="any" name="keluar" id="revKeluar" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Keb. Rumah Tangga</label>
-                            <input type="number" min="0" step="any" name="kebutuhan_rumah_tangga" id="revKebRT" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" step="any" name="kebutuhan_rumah_tangga" id="revKebRT" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Keb. Non Rumah Tangga</label>
-                            <input type="number" min="0" step="any" name="kebutuhan_non_rumah_tangga" id="revKebNonRT" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
+                            <input type="number" step="any" name="kebutuhan_non_rumah_tangga" id="revKebNonRT" class="revisi-angka no-spinner w-full px-3 py-2 rounded-lg border border-blue-200 text-sm text-right font-mono outline-none focus:border-blue-400">
                         </div>
                     </div>
                 </div>
+
+                <div id="revBoxNilai" class="mt-4 flex items-center justify-between px-4 py-3 rounded-xl border border-blue-100 bg-blue-50/50">
+                    <span class="text-sm font-semibold text-slate-600">Nilai Neraca Pangan</span>
+                    <span id="revNilai" class="text-lg font-bold" style="color:#1E3A5F;">0</span>
+                </div>
+                <p id="revPesanMinus" class="hidden mt-2 text-xs text-red-500">
+                    Nilai neraca tidak boleh minus. Kurangi Barang Keluar/Kebutuhan, atau tambah Stok Awal, Produksi, atau Barang Masuk.
+                </p>
 
                 <div class="flex gap-3 pt-4">
                     <button type="button" onclick="document.getElementById('modalRevisi').classList.add('hidden')"
                             class="flex-1 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">
                         Batal
                     </button>
-                    <button type="submit"
+                    <button type="submit" id="revSubmit"
                             class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2" style="background-color:#2563EB;">
                         Kirim Ulang untuk Verifikasi
                     </button>
@@ -573,6 +592,38 @@
 
     // ---------- Modal Revisi (detail + alasan + form edit, jadi satu) ----------
 
+    // Hitung nilai neraca langsung; tombol kirim dikunci bila hasilnya minus.
+    function hitungNilaiRevisi() {
+        const val = function (id) {
+            const n = parseFloat(document.getElementById(id).value);
+            return isNaN(n) ? 0 : n;
+        };
+        const nilai = Math.round((
+            val('revStokAwal') + val('revProduksi') + val('revMasuk')
+            - val('revKeluar') - val('revKebRT') - val('revKebNonRT')
+        ) * 100) / 100;
+
+        const minus = nilai < 0;
+        const box = document.getElementById('revBoxNilai');
+        const label = document.getElementById('revNilai');
+        const btn = document.getElementById('revSubmit');
+
+        label.textContent = fmtNumber(nilai);
+        label.style.color = minus ? '#DC2626' : '#1E3A5F';
+        box.classList.toggle('border-red-300', minus);
+        box.classList.toggle('bg-red-50', minus);
+        box.classList.toggle('border-blue-100', !minus);
+        box.classList.toggle('bg-blue-50/50', !minus);
+        document.getElementById('revPesanMinus').classList.toggle('hidden', !minus);
+        btn.disabled = minus;
+        btn.style.opacity = minus ? '0.5' : '';
+        btn.style.cursor = minus ? 'not-allowed' : '';
+    }
+
+    document.querySelectorAll('.revisi-angka').forEach(function (el) {
+        el.addEventListener('input', hitungNilaiRevisi);
+    });
+
     window.openRevisi = function (d) {
         document.getElementById('revisiKomoditas').textContent = d.komoditas;
         document.getElementById('revisiVerifikator').textContent = d.verifikator || 'Verifikator';
@@ -586,19 +637,10 @@
         document.getElementById('revKebNonRT').value = d.kebNonRT;
 
         document.getElementById('revisiForm').action = operatorDataBaseUrl + '/' + d.id;
+        hitungNilaiRevisi();
 
         document.getElementById('modalRevisi').classList.remove('hidden');
     };
-
-    // Kolom angka form revisi: tidak boleh minus (blok tombol '-', 'e', dan bersihkan hasil paste).
-    document.querySelectorAll('.revisi-angka').forEach(function (el) {
-        el.addEventListener('keydown', function (e) {
-            if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
-        });
-        el.addEventListener('input', function () {
-            if (el.value !== '' && parseFloat(el.value) < 0) el.value = '0';
-        });
-    });
 })();
 </script>
 
