@@ -85,20 +85,12 @@ class DataNeracaController extends Controller
         $periode       = self::formatPeriode($neracaPangan->periode);
         $adminNama     = Auth::user()->name ?? 'Admin';
 
-        $penerimaIds = collect([$neracaPangan->diinput_oleh, $neracaPangan->diverifikasi_oleh])
-            ->filter()
-            ->unique();
+        $penerimaIds = \App\Models\User::where('role', 'admin')->pluck('id')
+            ->push($neracaPangan->diinput_oleh, $neracaPangan->diverifikasi_oleh);
 
         $neracaPangan->delete();
 
-        foreach ($penerimaIds as $userId) {
-            Notifikasi::create([
-                'user_id' => $userId,
-                'judul'   => 'Data neraca pangan dihapus',
-                'pesan'   => "{$adminNama} menghapus data {$namaKomoditas} periode {$periode}.",
-                'dibaca'  => false,
-            ]);
-        }
+        Notifikasi::kirim($penerimaIds, 'Data neraca pangan dihapus', "{$adminNama} menghapus data {$namaKomoditas} periode {$periode}.");
 
         return back()->with('status', 'Data neraca pangan berhasil dihapus.');
     }

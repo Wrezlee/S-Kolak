@@ -100,22 +100,9 @@ class KomoditasController extends Controller
         return back()->with('status', 'Komoditas berhasil dihapus.');
     }
 
-    /**
-     * Kirim notifikasi ke seluruh pengguna dengan role operator dan verifikator,
-     * supaya semua aktivitas admin yang memengaruhi data master/neraca pangan
-     * ikut terlihat di halaman notifikasi mereka.
-     */
+    /** Kirim notifikasi ke semua pengguna (admin, operator, verifikator). */
     private function notifikasiOperatorVerifikator(string $judul, string $pesan): void
     {
-        $penerimaIds = User::whereIn('role', ['operator', 'verifikator'])->pluck('id');
-
-        foreach ($penerimaIds as $userId) {
-            Notifikasi::create([
-                'user_id' => $userId,
-                'judul'   => $judul,
-                'pesan'   => $pesan,
-                'dibaca'  => false,
-            ]);
-        }
+        Notifikasi::kirim(User::pluck('id'), $judul, $pesan);
     }
 }

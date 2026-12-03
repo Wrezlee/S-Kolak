@@ -27,10 +27,9 @@ class NeracaPanganController extends Controller
                 $search = $request->string('search');
                 $query->whereHas('komoditas', fn ($q) => $q->where('nama', 'like', "%{$search}%"));
             })
-            // Data "Perlu Revisi" selalu dinaikkan ke paling atas supaya langsung terlihat operator.
-            ->orderByRaw("CASE WHEN status = 'revisi' THEN 0 ELSE 1 END")
-            ->orderBy('periode')
-            ->orderBy('id')
+            // Tanpa pilihan urutan, data "Perlu Revisi" dinaikkan ke paling atas supaya langsung terlihat operator.
+            ->when(! $request->filled('sort'), fn ($q) => $q->orderByRaw("CASE WHEN status = 'revisi' THEN 0 ELSE 1 END"))
+            ->filterUrut($request)
             ->paginate(10)
             ->withQueryString();
 
@@ -115,16 +114,11 @@ class NeracaPanganController extends Controller
     {
         $komoditasNama = $neracaPangan->komoditas->nama ?? optional(Komoditas::find($neracaPangan->komoditas_id))->nama ?? 'data neraca pangan';
 
-        $penerimaIds = User::whereIn('role', ['verifikator', 'admin'])->pluck('id');
-
-        foreach ($penerimaIds as $userId) {
-            Notifikasi::create([
-                'user_id' => $userId,
-                'judul'   => 'Data baru menunggu verifikasi',
-                'pesan'   => "{$namaOperator} mengirim data {$komoditasNama} untuk diverifikasi.",
-                'dibaca'  => false,
-            ]);
-        }
+        Notifikasi::kirim(
+            User::whereIn('role', ['verifikator', 'admin'])->pluck('id')->push($neracaPangan->diinput_oleh),
+            'Data baru menunggu verifikasi',
+            "{$namaOperator} mengirim data {$komoditasNama} untuk diverifikasi."
+        );
     }
 
 

@@ -73,6 +73,27 @@ class NeracaPangan extends Model
     }
 
     /**
+     * Scope: filter (status, komoditas, bulan periode) + urutan dari query string.
+     * Kolom urut di-whitelist lewat match, arah selain "desc" dianggap asc.
+     */
+    public function scopeFilterUrut(Builder $query, \Illuminate\Http\Request $r): Builder
+    {
+        $query->when($r->filled('status'), fn ($q) => $q->where('status', $r->input('status')))
+            ->when($r->filled('komoditas_id'), fn ($q) => $q->where('komoditas_id', $r->input('komoditas_id')))
+            ->when(preg_match('/^(\d{4})-(\d{2})$/', (string) $r->input('periode'), $p),
+                fn ($q) => $q->whereYear('periode', $p[1])->whereMonth('periode', $p[2]));
+
+        $kolom = match ($r->input('sort')) {
+            'komoditas'  => Komoditas::select('nama')->whereColumn('komoditas.id', 'neraca_pangan.komoditas_id'),
+            'operator'   => User::select('name')->whereColumn('users.id', 'neraca_pangan.diinput_oleh'),
+            'status', 'created_at' => $r->input('sort'),
+            default      => 'periode',
+        };
+
+        return $query->orderBy($kolom, $r->input('dir') === 'desc' ? 'desc' : 'asc')->orderBy('id');
+    }
+
+    /**
      * Nilai neraca: stok awal + produksi + masuk - keluar - kebutuhan RT - kebutuhan non-RT.
      * Accessor supaya bisa dipakai langsung sebagai $neraca->nilai_neraca di Blade,
      * selain lewat App\Http\Controllers\Admin\DataNeracaController::hitungNilaiNeraca().

@@ -28,8 +28,7 @@ class VerifikasiController extends Controller
                       ->orWhereHas('operator', fn ($q2) => $q2->where('name', 'like', "%{$search}%"));
                 });
             })
-            ->orderBy('periode')
-            ->orderBy('id')
+            ->filterUrut($request)
             ->paginate(10)
             ->withQueryString();
 
@@ -73,8 +72,7 @@ class VerifikasiController extends Controller
                       ->orWhereHas('operator', fn ($q2) => $q2->where('name', 'like', "%{$search}%"));
                 });
             })
-            ->orderBy('periode')
-            ->orderBy('id')
+            ->filterUrut($request)
             ->paginate(10)
             ->withQueryString();
 
@@ -133,36 +131,22 @@ class VerifikasiController extends Controller
             'tanggal_verifikasi'  => now(),
         ]);
 
-        if ($neracaPangan->diinput_oleh) {
-            $pesanOperator = $validated['status'] === 'valid'
-                ? "Data {$neracaPangan->komoditas->nama} telah divalidasi oleh verifikator."
-                : "Data {$neracaPangan->komoditas->nama} dikembalikan untuk revisi.";
+        $valid = $validated['status'] === 'valid';
+        $nama  = $neracaPangan->komoditas->nama;
+        $judul = $valid ? 'Data divalidasi' : 'Data dikembalikan untuk revisi';
 
-            if (!empty($validated['catatan'])) {
-                $pesanOperator .= " Catatan verifikator: \"{$validated['catatan']}\"";
-            }
-
-            Notifikasi::create([
-                'user_id' => $neracaPangan->diinput_oleh,
-                'judul'   => $validated['status'] === 'valid' ? 'Data divalidasi' : 'Data dikembalikan untuk revisi',
-                'pesan'   => $pesanOperator,
-                'dibaca'  => false,
-            ]);
+        $pesanOperator = $valid ? "Data {$nama} telah divalidasi oleh verifikator." : "Data {$nama} dikembalikan untuk revisi.";
+        if (!empty($validated['catatan'])) {
+            $pesanOperator .= " Catatan verifikator: \"{$validated['catatan']}\"";
         }
+        Notifikasi::kirim([$neracaPangan->diinput_oleh], $judul, $pesanOperator);
 
-        // Notifikasi ke seluruh admin — sebelumnya tidak ada sama sekali,
-        // sehingga halaman Notifikasi Admin selalu kosong.
-        $adminIds = User::where('role', 'admin')->pluck('id');
-        foreach ($adminIds as $adminId) {
-            Notifikasi::create([
-                'user_id' => $adminId,
-                'judul'   => $validated['status'] === 'valid' ? 'Data divalidasi' : 'Data dikembalikan untuk revisi',
-                'pesan'   => $validated['status'] === 'valid'
-                    ? "{$request->user()->name} memvalidasi data {$neracaPangan->komoditas->nama}."
-                    : "{$request->user()->name} mengembalikan data {$neracaPangan->komoditas->nama} untuk revisi.",
-                'dibaca'  => false,
-            ]);
-        }
+        // Admin & seluruh verifikator (termasuk pelaku) ikut mendapat kabar.
+        Notifikasi::kirim(
+            User::whereIn('role', ['admin', 'verifikator'])->pluck('id')->diff([$neracaPangan->diinput_oleh]),
+            $judul,
+            $valid ? "{$request->user()->name} memvalidasi data {$nama}." : "{$request->user()->name} mengembalikan data {$nama} untuk revisi."
+        );
 
         return redirect()
             ->route('verifikator.menunggu')

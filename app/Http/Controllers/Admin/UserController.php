@@ -68,14 +68,8 @@ class UserController extends Controller
             'status'   => 'Aktif',
         ]);
 
-        if (in_array($validated['role'], ['operator', 'verifikator'])) {
-            Notifikasi::create([
-                'user_id' => $user->id,
-                'judul'   => 'Akun Anda telah dibuat',
-                'pesan'   => "Akun Anda telah dibuat oleh admin dengan role {$validated['role']}. Selamat bergabung!",
-                'dibaca'  => false,
-            ]);
-        }
+        Notifikasi::kirim([$user->id], 'Akun Anda telah dibuat', "Akun Anda telah dibuat oleh admin dengan role {$validated['role']}. Selamat bergabung!");
+        Notifikasi::kirim(User::where('role', 'admin')->pluck('id')->diff([$user->id]), 'Pengguna baru ditambahkan', "Akun {$user->name} ({$validated['role']}) telah dibuat.");
 
         return back()->with('status', 'Pengguna baru berhasil ditambahkan.');
     }
@@ -106,7 +100,7 @@ class UserController extends Controller
 
         // Beri tahu operator/verifikator yang bersangkutan jika ada perubahan
         // pada akun mereka (data diri, role, atau password).
-        if (in_array($validated['role'], ['operator', 'verifikator'])) {
+        {
             $perubahan = [];
 
             if ($roleLama !== $validated['role']) {
@@ -120,12 +114,8 @@ class UserController extends Controller
                 ? 'Admin memperbarui akun Anda: ' . implode(' dan ', $perubahan) . '.'
                 : 'Admin memperbarui data akun Anda.';
 
-            Notifikasi::create([
-                'user_id' => $user->id,
-                'judul'   => 'Akun Anda diperbarui',
-                'pesan'   => $pesan,
-                'dibaca'  => false,
-            ]);
+            Notifikasi::kirim([$user->id], 'Akun Anda diperbarui', $pesan);
+            Notifikasi::kirim(User::where('role', 'admin')->pluck('id')->diff([$user->id]), 'Akun pengguna diperbarui', "Akun {$user->name} diperbarui.");
         }
 
         return back()->with('status', 'Data pengguna berhasil diperbarui.');
@@ -142,6 +132,8 @@ class UserController extends Controller
         }
 
         $user->delete();
+
+        Notifikasi::kirim(User::where('role', 'admin')->pluck('id'), 'Pengguna dihapus', "Akun {$user->name} telah dihapus.");
 
         return back()->with('status', 'Pengguna berhasil dihapus.');
     }
