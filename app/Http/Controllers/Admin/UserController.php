@@ -35,8 +35,8 @@ class UserController extends Controller
                 });
             })
             ->when($request->filled('role'), fn ($query) => $query->where('role', $request->string('role')))
-            ->orderBy('role', 'asc')
-            ->orderBy('name', 'asc')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 

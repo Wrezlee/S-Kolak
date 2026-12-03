@@ -11,29 +11,28 @@
                class="flex-1 text-sm bg-transparent outline-none text-slate-700 placeholder-slate-400">
     </div>
     @if ($statuses)
-        <select name="status" class="{{ $sel }}" onchange="this.form.submit()">
+        <select name="status" class="{{ $sel }}" onchange="this.form.requestSubmit()">
             <option value="">Semua status</option>
             @foreach ($statuses as $v => $l)
                 <option value="{{ $v }}" @selected(request('status') === $v)>{{ $l }}</option>
             @endforeach
         </select>
     @endif
-    <select name="komoditas_id" class="{{ $sel }}" onchange="this.form.submit()">
+    <select name="komoditas_id" class="{{ $sel }}" onchange="this.form.requestSubmit()">
         <option value="">Semua komoditas</option>
         @foreach (\App\Models\Komoditas::orderBy('nama')->get(['id', 'nama']) as $k)
             <option value="{{ $k->id }}" @selected((string) request('komoditas_id') === (string) $k->id)>{{ $k->nama }}</option>
         @endforeach
     </select>
-    <input type="month" name="periode" value="{{ request('periode') }}" class="{{ $sel }}" onchange="this.form.submit()">
-    <select name="sort" class="{{ $sel }}" onchange="this.form.submit()" aria-label="Urutkan">
-        <option value="">Urutkan: default</option>
+    <input type="month" name="periode" value="{{ request('periode') }}" class="{{ $sel }}" onchange="this.form.requestSubmit()">
+    <select name="sort" class="{{ $sel }}" onchange="this.form.requestSubmit()" aria-label="Urutkan">
         @foreach ($sorts as $v => $l)
-            <option value="{{ $v }}" @selected(request('sort') === $v)>{{ $l }}</option>
+            <option value="{{ $v }}" @selected(request('sort', 'created_at') === $v)>{{ $l }}</option>
         @endforeach
     </select>
-    <select name="dir" class="{{ $sel }}" onchange="this.form.submit()" aria-label="Arah urutan">
-        <option value="asc" @selected(request('dir') !== 'desc')>A → Z / lama → baru</option>
-        <option value="desc" @selected(request('dir') === 'desc')>Z → A / baru → lama</option>
+    <select name="dir" class="{{ $sel }}" onchange="this.form.requestSubmit()" aria-label="Arah urutan">
+        <option value="desc" @selected(request('dir', request('sort', 'created_at') === 'created_at' ? 'desc' : 'asc') === 'desc')>Z → A / terbaru dulu</option>
+        <option value="asc" @selected(request('dir', request('sort', 'created_at') === 'created_at' ? 'desc' : 'asc') === 'asc')>A → Z / terlama dulu</option>
     </select>
     <button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium border border-blue-200 text-blue-600 hover:bg-blue-100 transition-colors">Terapkan</button>
     @if ($aktif)

@@ -20,7 +20,8 @@ class KomoditasController extends Controller
                 $search = $request->string('search');
                 $query->where('nama', 'like', "%{$search}%");
             })
-            ->orderBy('nama')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 

@@ -122,7 +122,7 @@
     // Draft belum diajukan untuk verifikasi — tidak relevan ditampilkan di halaman ini.
     $rows = $rows->reject(fn ($r) => ($r['status'] ?? null) === 'draft');
 
-    // Urutan (termasuk "Perlu Revisi" di atas) sudah ditentukan controller.
+    // Urutan sudah ditentukan controller (terbaru ditambahkan di atas).
 
     $jumlahRevisi = $rows->where('status', 'revisi')->count();
 @endphp
@@ -314,10 +314,10 @@
                         <thead>
                             <tr style="background-color:#F0F7FF;">
                                 <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">No</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Periode</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Komoditas</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Status</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Tanggal Input</th>
+                                <x-sort-th col="periode" label="Periode" />
+                                <x-sort-th col="komoditas" label="Komoditas" />
+                                <x-sort-th col="status" label="Status" />
+                                <x-sort-th col="created_at" label="Tanggal Input" />
                                 <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Aksi</th>
                             </tr>
                         </thead>

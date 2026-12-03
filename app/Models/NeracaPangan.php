@@ -86,11 +86,13 @@ class NeracaPangan extends Model
         $kolom = match ($r->input('sort')) {
             'komoditas'  => Komoditas::select('nama')->whereColumn('komoditas.id', 'neraca_pangan.komoditas_id'),
             'operator'   => User::select('name')->whereColumn('users.id', 'neraca_pangan.diinput_oleh'),
-            'status', 'created_at' => $r->input('sort'),
-            default      => 'periode',
+            'status', 'periode' => $r->input('sort'),
+            default      => 'created_at',
         };
+        // Default: yang paling baru ditambahkan di paling atas. Arah ikut pilihan user.
+        $dir = $r->input('dir', $kolom === 'created_at' ? 'desc' : 'asc') === 'desc' ? 'desc' : 'asc';
 
-        return $query->orderBy($kolom, $r->input('dir') === 'desc' ? 'desc' : 'asc')->orderBy('id');
+        return $query->orderBy($kolom, $dir)->orderBy('id', $dir);
     }
 
     /**

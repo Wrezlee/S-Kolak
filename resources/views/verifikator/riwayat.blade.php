@@ -266,10 +266,10 @@
                         <thead>
                             <tr style="background-color:#F0F7FF;">
                                 <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">No</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Periode</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Komoditas</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Operator</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Status</th>
+                                <x-sort-th col="periode" label="Periode" />
+                                <x-sort-th col="komoditas" label="Komoditas" />
+                                <x-sort-th col="operator" label="Operator" />
+                                <x-sort-th col="status" label="Status" />
                                 <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Aksi</th>
                             </tr>
                         </thead>

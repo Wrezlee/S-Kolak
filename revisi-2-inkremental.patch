@@ -1,0 +1,183 @@
+diff --git a/app/Http/Controllers/Admin/DataNeracaController.php b/app/Http/Controllers/Admin/DataNeracaController.php
+index f71efe2..dc506b6 100644
+--- a/app/Http/Controllers/Admin/DataNeracaController.php
++++ b/app/Http/Controllers/Admin/DataNeracaController.php
+@@ -24,8 +24,8 @@ class DataNeracaController extends Controller
+     public function index(Request $request)
+     {
+         $items = $this->filteredQuery($request)
+-            ->orderBy('periode')
+-            ->orderBy('id')
++            ->orderByDesc('created_at')
++            ->orderByDesc('id')
+             ->paginate(10)
+             ->withQueryString();
+ 
+diff --git a/app/Http/Controllers/Admin/KomoditasController.php b/app/Http/Controllers/Admin/KomoditasController.php
+index 89785f3..0868015 100644
+--- a/app/Http/Controllers/Admin/KomoditasController.php
++++ b/app/Http/Controllers/Admin/KomoditasController.php
+@@ -20,7 +20,8 @@ class KomoditasController extends Controller
+                 $search = $request->string('search');
+                 $query->where('nama', 'like', "%{$search}%");
+             })
+-            ->orderBy('nama')
++            ->orderByDesc('created_at')
++            ->orderByDesc('id')
+             ->paginate(10)
+             ->withQueryString();
+ 
+diff --git a/app/Http/Controllers/Admin/UserController.php b/app/Http/Controllers/Admin/UserController.php
+index b6fe592..cfd005c 100644
+--- a/app/Http/Controllers/Admin/UserController.php
++++ b/app/Http/Controllers/Admin/UserController.php
+@@ -35,8 +35,8 @@ class UserController extends Controller
+                 });
+             })
+             ->when($request->filled('role'), fn ($query) => $query->where('role', $request->string('role')))
+-            ->orderBy('role', 'asc')
+-            ->orderBy('name', 'asc')
++            ->orderByDesc('created_at')
++            ->orderByDesc('id')
+             ->paginate(10)
+             ->withQueryString();
+ 
+diff --git a/app/Http/Controllers/Operator/NeracaPanganController.php b/app/Http/Controllers/Operator/NeracaPanganController.php
+index 7139728..edddf9a 100644
+--- a/app/Http/Controllers/Operator/NeracaPanganController.php
++++ b/app/Http/Controllers/Operator/NeracaPanganController.php
+@@ -27,8 +27,6 @@ class NeracaPanganController extends Controller
+                 $search = $request->string('search');
+                 $query->whereHas('komoditas', fn ($q) => $q->where('nama', 'like', "%{$search}%"));
+             })
+-            // Tanpa pilihan urutan, data "Perlu Revisi" dinaikkan ke paling atas supaya langsung terlihat operator.
+-            ->when(! $request->filled('sort'), fn ($q) => $q->orderByRaw("CASE WHEN status = 'revisi' THEN 0 ELSE 1 END"))
+             ->filterUrut($request)
+             ->paginate(10)
+             ->withQueryString();
+diff --git a/app/Models/NeracaPangan.php b/app/Models/NeracaPangan.php
+index 66fe3eb..479485b 100644
+--- a/app/Models/NeracaPangan.php
++++ b/app/Models/NeracaPangan.php
+@@ -86,11 +86,13 @@ class NeracaPangan extends Model
+         $kolom = match ($r->input('sort')) {
+             'komoditas'  => Komoditas::select('nama')->whereColumn('komoditas.id', 'neraca_pangan.komoditas_id'),
+             'operator'   => User::select('name')->whereColumn('users.id', 'neraca_pangan.diinput_oleh'),
+-            'status', 'created_at' => $r->input('sort'),
+-            default      => 'periode',
++            'status', 'periode' => $r->input('sort'),
++            default      => 'created_at',
+         };
++        // Default: yang paling baru ditambahkan di paling atas. Arah ikut pilihan user.
++        $dir = $r->input('dir', $kolom === 'created_at' ? 'desc' : 'asc') === 'desc' ? 'desc' : 'asc';
+ 
+-        return $query->orderBy($kolom, $r->input('dir') === 'desc' ? 'desc' : 'asc')->orderBy('id');
++        return $query->orderBy($kolom, $dir)->orderBy('id', $dir);
+     }
+ 
+     /**
+diff --git a/resources/views/components/filter.blade.php b/resources/views/components/filter.blade.php
+index 2abce08..8f2bc8b 100644
+--- a/resources/views/components/filter.blade.php
++++ b/resources/views/components/filter.blade.php
+@@ -11,29 +11,28 @@
+                class="flex-1 text-sm bg-transparent outline-none text-slate-700 placeholder-slate-400">
+     </div>
+     @if ($statuses)
+-        <select name="status" class="{{ $sel }}" onchange="this.form.submit()">
++        <select name="status" class="{{ $sel }}" onchange="this.form.requestSubmit()">
+             <option value="">Semua status</option>
+             @foreach ($statuses as $v => $l)
+                 <option value="{{ $v }}" @selected(request('status') === $v)>{{ $l }}</option>
+             @endforeach
+         </select>
+     @endif
+-    <select name="komoditas_id" class="{{ $sel }}" onchange="this.form.submit()">
++    <select name="komoditas_id" class="{{ $sel }}" onchange="this.form.requestSubmit()">
+         <option value="">Semua komoditas</option>
+         @foreach (\App\Models\Komoditas::orderBy('nama')->get(['id', 'nama']) as $k)
+             <option value="{{ $k->id }}" @selected((string) request('komoditas_id') === (string) $k->id)>{{ $k->nama }}</option>
+         @endforeach
+     </select>
+-    <input type="month" name="periode" value="{{ request('periode') }}" class="{{ $sel }}" onchange="this.form.submit()">
+-    <select name="sort" class="{{ $sel }}" onchange="this.form.submit()" aria-label="Urutkan">
+-        <option value="">Urutkan: default</option>
++    <input type="month" name="periode" value="{{ request('periode') }}" class="{{ $sel }}" onchange="this.form.requestSubmit()">
++    <select name="sort" class="{{ $sel }}" onchange="this.form.requestSubmit()" aria-label="Urutkan">
+         @foreach ($sorts as $v => $l)
+-            <option value="{{ $v }}" @selected(request('sort') === $v)>{{ $l }}</option>
++            <option value="{{ $v }}" @selected(request('sort', 'created_at') === $v)>{{ $l }}</option>
+         @endforeach
+     </select>
+-    <select name="dir" class="{{ $sel }}" onchange="this.form.submit()" aria-label="Arah urutan">
+-        <option value="asc" @selected(request('dir') !== 'desc')>A → Z / lama → baru</option>
+-        <option value="desc" @selected(request('dir') === 'desc')>Z → A / baru → lama</option>
++    <select name="dir" class="{{ $sel }}" onchange="this.form.requestSubmit()" aria-label="Arah urutan">
++        <option value="desc" @selected(request('dir', request('sort', 'created_at') === 'created_at' ? 'desc' : 'asc') === 'desc')>Z → A / terbaru dulu</option>
++        <option value="asc" @selected(request('dir', request('sort', 'created_at') === 'created_at' ? 'desc' : 'asc') === 'asc')>A → Z / terlama dulu</option>
+     </select>
+     <button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium border border-blue-200 text-blue-600 hover:bg-blue-100 transition-colors">Terapkan</button>
+     @if ($aktif)
+diff --git a/b/resources/views/components/sort-th.blade.php b/resources/views/components/sort-th.blade.php
+new file mode 100644
+index 0000000..90355cd
+--- /dev/null
++++ b/resources/views/components/sort-th.blade.php
+@@ -0,0 +1,10 @@
++@props(['col', 'label'])
++@php
++    $sort = request('sort', 'created_at');
++    $dir  = request('dir', $sort === 'created_at' ? 'desc' : 'asc');
++    $aktif = $sort === $col;
++    $url = request()->fullUrlWithQuery(['sort' => $col, 'dir' => $aktif && $dir === 'asc' ? 'desc' : 'asc', 'page' => null]);
++@endphp
++<th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">
++    <a href="{{ $url }}" class="hover:text-blue-600">{{ $label }}@if ($aktif) {{ $dir === 'asc' ? '▲' : '▼' }}@endif</a>
++</th>
+diff --git a/resources/views/operator/data-neraca.blade.php b/resources/views/operator/data-neraca.blade.php
+index 21fe3ad..316778a 100644
+--- a/resources/views/operator/data-neraca.blade.php
++++ b/resources/views/operator/data-neraca.blade.php
+@@ -122,7 +122,7 @@
+     // Draft belum diajukan untuk verifikasi — tidak relevan ditampilkan di halaman ini.
+     $rows = $rows->reject(fn ($r) => ($r['status'] ?? null) === 'draft');
+ 
+-    // Urutan (termasuk "Perlu Revisi" di atas) sudah ditentukan controller.
++    // Urutan sudah ditentukan controller (terbaru ditambahkan di atas).
+ 
+     $jumlahRevisi = $rows->where('status', 'revisi')->count();
+ @endphp
+@@ -314,10 +314,10 @@
+                         <thead>
+                             <tr style="background-color:#F0F7FF;">
+                                 <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">No</th>
+-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Periode</th>
+-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Komoditas</th>
+-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Status</th>
+-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Tanggal Input</th>
++                                <x-sort-th col="periode" label="Periode" />
++                                <x-sort-th col="komoditas" label="Komoditas" />
++                                <x-sort-th col="status" label="Status" />
++                                <x-sort-th col="created_at" label="Tanggal Input" />
+                                 <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Aksi</th>
+                             </tr>
+                         </thead>
+diff --git a/resources/views/verifikator/riwayat.blade.php b/resources/views/verifikator/riwayat.blade.php
+index fa22d2b..6309018 100644
+--- a/resources/views/verifikator/riwayat.blade.php
++++ b/resources/views/verifikator/riwayat.blade.php
+@@ -266,10 +266,10 @@
+                         <thead>
+                             <tr style="background-color:#F0F7FF;">
+                                 <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">No</th>
+-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Periode</th>
+-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Komoditas</th>
+-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Operator</th>
+-                                <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Status</th>
++                                <x-sort-th col="periode" label="Periode" />
++                                <x-sort-th col="komoditas" label="Komoditas" />
++                                <x-sort-th col="operator" label="Operator" />
++                                <x-sort-th col="status" label="Status" />
+                                 <th class="px-4 py-3 text-left font-semibold text-slate-600 whitespace-nowrap">Aksi</th>
+                             </tr>
+                         </thead>

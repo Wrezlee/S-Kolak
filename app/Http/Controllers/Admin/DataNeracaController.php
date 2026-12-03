@@ -24,8 +24,8 @@ class DataNeracaController extends Controller
     public function index(Request $request)
     {
         $items = $this->filteredQuery($request)
-            ->orderBy('periode')
-            ->orderBy('id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 

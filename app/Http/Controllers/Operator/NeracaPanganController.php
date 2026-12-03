@@ -27,8 +27,6 @@ class NeracaPanganController extends Controller
                 $search = $request->string('search');
                 $query->whereHas('komoditas', fn ($q) => $q->where('nama', 'like', "%{$search}%"));
             })
-            // Tanpa pilihan urutan, data "Perlu Revisi" dinaikkan ke paling atas supaya langsung terlihat operator.
-            ->when(! $request->filled('sort'), fn ($q) => $q->orderByRaw("CASE WHEN status = 'revisi' THEN 0 ELSE 1 END"))
             ->filterUrut($request)
             ->paginate(10)
             ->withQueryString();
